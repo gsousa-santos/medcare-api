@@ -1,0 +1,480 @@
+{
+  "info": {
+    "_postman_id": "f6822f21-85eb-4e44-9484-1407ceeb7efa",
+    "name": "MedCare-API-Collection",
+    "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you’re ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60320780",
+    "_collection_link": "https://go.postman.co/collection/60320780-f6822f21-85eb-4e44-9484-1407ceeb7efa?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - Listar médicos",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna status 200\", function () {\n    pm.response.to.have.status(200);\n});\n\npm.test(\"Retorna uma lista de médicos preenchida\", function () {\n    const medicos = pm.response.json();\n\n    pm.expect(medicos).to.be.an(\"array\").that.is.not.empty;\n\n    medicos.forEach(function (medico) {\n        pm.expect(medico).to.have.all.keys(\n            \"id_medico\",\n            \"nome\",\n            \"especialidade\",\n            \"crm\"\n        );\n\n        pm.expect(medico.id_medico).to.be.a(\"string\").and.not.empty;\n        pm.expect(medico.nome).to.be.a(\"string\").and.not.empty;\n        pm.expect(medico.especialidade).to.be.a(\"string\").and.not.empty;\n        pm.expect(medico.crm).to.be.a(\"string\").and.not.empty;\n    });\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/medicos",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "medicos"
+          ]
+        },
+        "description": "This is a GET request and it is used to \"get\" data from an endpoint. There is no request body for a GET request, but you can use query parameters to help specify the resource you want data on (e.g., in this request, we have `id=1`).\n\nA successful GET response will have a `200 OK` status, and should include some kind of response body - for example, HTML web content or JSON data."
+      },
+      "response": []
+    },
+    {
+      "name": "02 - Filtrar médicos por especialidade",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna status 200\", function () {\n    pm.response.to.have.status(200);\n});\n\npm.test(\"Retorna somente médicos de cardiologia\", function () {\n    const medicos = pm.response.json();\n\n    pm.expect(medicos).to.be.an(\"array\").that.is.not.empty;\n\n    medicos.forEach(function (medico) {\n        pm.expect(medico.especialidade).to.eql(\"CARDIOLOGIA\");\n    });\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/medicos?especialidade=CARDIOLOGIA",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "medicos"
+          ],
+          "query": [
+            {
+              "key": "especialidade",
+              "value": "CARDIOLOGIA"
+            }
+          ]
+        },
+        "description": "This is a GET request and it is used to \"get\" data from an endpoint. There is no request body for a GET request, but you can use query parameters to help specify the resource you want data on (e.g., in this request, we have `id=1`).\n\nA successful GET response will have a `200 OK` status, and should include some kind of response body - for example, HTML web content or JSON data."
+      },
+      "response": []
+    },
+    {
+      "name": "03 - Agendar consulta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna status 201\", function () {\r\n    pm.response.to.have.status(201);\r\n});\r\n\r\npm.test(\"Retorna uma consulta agendada\", function () {\r\n    const consulta = pm.response.json();\r\n\r\n    pm.expect(consulta).to.have.all.keys(\r\n        \"id_consulta\",\r\n        \"paciente_nome\",\r\n        \"medico_nome\",\r\n        \"especialidade\",\r\n        \"data_hora\",\r\n        \"link_sala_virtual\",\r\n        \"status\"\r\n    );\r\n\r\n    pm.expect(consulta.status).to.eql(\"AGENDADA\");\r\n    pm.expect(consulta.paciente_nome).to.eql(\"Maria\");\r\n    pm.expect(consulta.id_consulta).to.be.a(\"string\");\r\n    pm.expect(consulta.id_consulta).to.match(/^CNS-/);\r\n});\r\n\r\nif (pm.response.code === 201) {\r\n    const consulta = pm.response.json();\r\n\r\n    pm.collectionVariables.set(\r\n        \"id_consulta\",\r\n        consulta.id_consulta\r\n    );\r\n}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const dataFutura = new Date(\r\n    Date.now() + 7 * 24 * 60 * 60 * 1000\r\n);\r\n\r\npm.collectionVariables.set(\r\n    \"data_consulta\",\r\n    dataFutura.toISOString()\r\n);\r\n\r\npm.collectionVariables.unset(\"id_consulta\");"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paciente_cpf\": \"123.456.789-00\",\n  \"paciente_nome\": \"Maria\",\n  \"medico_id\": \"MED-102\",\n  \"data_hora\": \"{{data_consulta}}\",\n  \"sintomas_relatados\": \"Exemplo fictício para a atividade\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/consultas",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "consultas"
+          ]
+        },
+        "description": "This is a POST request, submitting data to an API via the request body. This request submits JSON data, and the data is reflected in the response.\n\nA successful POST request typically returns a `200 OK` or `201 Created` response code."
+      },
+      "response": []
+    },
+    {
+      "name": "04 - Consultar agendamentos do paciente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna status 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Encontra a consulta criada para Maria\", function () {\r\n    const consultas = pm.response.json();\r\n    const idSalvo = pm.collectionVariables.get(\"id_consulta\");\r\n\r\n    pm.expect(idSalvo).to.be.a(\"string\").and.not.empty;\r\n    pm.expect(consultas).to.be.an(\"array\");\r\n\r\n    const consultaEncontrada = consultas.find(function (consulta) {\r\n        return consulta.id_consulta === idSalvo;\r\n    });\r\n\r\n    pm.expect(consultaEncontrada).to.not.equal(undefined);\r\n    pm.expect(consultaEncontrada.paciente_nome).to.eql(\"Maria\");\r\n    pm.expect(consultaEncontrada.status).to.eql(\"AGENDADA\");\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/consultas/paciente/123.456.789-00",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "consultas",
+            "paciente",
+            "123.456.789-00"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08 - Erro 409 - Horário ocupado",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna status 409\", function () {\r\n    pm.response.to.have.status(409);\r\n});\r\n\r\npm.test(\"Informa que o horário está ocupado\", function () {\r\n    const corpo = pm.response.json();\r\n\r\n    pm.expect(corpo).to.have.all.keys(\r\n        \"codigo_erro\",\r\n        \"mensagem\",\r\n        \"timestamp\"\r\n    );\r\n\r\n    pm.expect(corpo.codigo_erro).to.eql(\r\n        \"HORARIO_INDISPONIVEL\"\r\n    );\r\n\r\n    pm.expect(corpo.mensagem).to.be.a(\"string\").and.not.empty;\r\n    pm.expect(Number.isNaN(Date.parse(corpo.timestamp))).to.eql(false);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paciente_cpf\": \"987.654.321-00\",\n  \"paciente_nome\": \"João\",\n  \"medico_id\": \"MED-102\",\n  \"data_hora\": \"{{data_consulta}}\",\n  \"sintomas_relatados\": \"Exemplo fictício para a atividade\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/consultas",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "consultas"
+          ]
+        },
+        "description": "This is a POST request, submitting data to an API via the request body. This request submits JSON data, and the data is reflected in the response.\n\nA successful POST request typically returns a `200 OK` or `201 Created` response code."
+      },
+      "response": []
+    },
+    {
+      "name": "05 - Cancelar consulta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna status 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Confirma o cancelamento da consulta correta\", function () {\r\n    const corpo = pm.response.json();\r\n    const idSalvo = pm.collectionVariables.get(\"id_consulta\");\r\n\r\n    pm.expect(idSalvo).to.be.a(\"string\").and.not.empty;\r\n\r\n    pm.expect(corpo).to.have.all.keys(\r\n        \"mensagem\",\r\n        \"id_consulta\"\r\n    );\r\n\r\n    pm.expect(corpo.mensagem).to.eql(\r\n        \"Consulta cancelada com sucesso.\"\r\n    );\r\n\r\n    pm.expect(corpo.id_consulta).to.eql(idSalvo);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/consultas/{{id_consulta}}",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "consultas",
+            "{{id_consulta}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06 - Erro 400 - Data no passado",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna 400 por data no passado\", function () {\r\n    pm.response.to.have.status(400);\r\n\r\n    const corpo = pm.response.json();\r\n\r\n    pm.expect(corpo).to.have.all.keys(\r\n        \"codigo_erro\", \"mensagem\", \"timestamp\"\r\n    );\r\n    pm.expect(corpo.codigo_erro).to.eql(\"DATA_HORA_INVALIDA\");\r\n    pm.expect(corpo.mensagem).to.be.a(\"string\").and.not.empty;\r\n    pm.expect(Number.isNaN(Date.parse(corpo.timestamp))).to.eql(false);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paciente_cpf\": \"123.456.789-00\",\n  \"paciente_nome\": \"Maria\",\n  \"medico_id\": \"MED-102\",\n  \"data_hora\": \"2000-01-01T10:00:00-03:00\",\n  \"sintomas_relatados\": \"Exemplo fictício para a atividade\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/consultas",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "consultas"
+          ]
+        },
+        "description": "This is a POST request, submitting data to an API via the request body. This request submits JSON data, and the data is reflected in the response.\n\nA successful POST request typically returns a `200 OK` or `201 Created` response code."
+      },
+      "response": []
+    },
+    {
+      "name": "07 - Erro 404 - Médico inexistente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna 404 por médico inexistente\", function () {\r\n    pm.response.to.have.status(404);\r\n\r\n    const corpo = pm.response.json();\r\n\r\n    pm.expect(corpo).to.have.all.keys(\r\n        \"codigo_erro\", \"mensagem\", \"timestamp\"\r\n    );\r\n    pm.expect(corpo.codigo_erro).to.eql(\"MEDICO_NAO_ENCONTRADO\");\r\n    pm.expect(corpo.mensagem).to.be.a(\"string\").and.not.empty;\r\n    pm.expect(Number.isNaN(Date.parse(corpo.timestamp))).to.eql(false);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paciente_cpf\": \"123.456.789-00\",\n  \"paciente_nome\": \"Maria\",\n  \"medico_id\": \"MED-999\",\n  \"data_hora\": \"2030-12-21T10:00:00-03:00\",\n  \"sintomas_relatados\": \"Exemplo fictício para a atividade\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/consultas",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "consultas"
+          ]
+        },
+        "description": "This is a POST request, submitting data to an API via the request body. This request submits JSON data, and the data is reflected in the response.\n\nA successful POST request typically returns a `200 OK` or `201 Created` response code."
+      },
+      "response": []
+    },
+    {
+      "name": "09 - Erro 404 - Paciente sem agendamentos",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna 404 para paciente sem agendamentos\", function () {\r\n    pm.response.to.have.status(404);\r\n\r\n    const corpo = pm.response.json();\r\n\r\n    pm.expect(corpo).to.have.all.keys(\r\n        \"codigo_erro\", \"mensagem\", \"timestamp\"\r\n    );\r\n    pm.expect(corpo.codigo_erro).to.eql(\"AGENDAMENTOS_NAO_ENCONTRADOS\");\r\n    pm.expect(corpo.mensagem).to.be.a(\"string\").and.not.empty;\r\n    pm.expect(Number.isNaN(Date.parse(corpo.timestamp))).to.eql(false);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/consultas/paciente/000.000.000-00",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "consultas",
+            "paciente",
+            "000.000.000-00"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "10 - Erro 404 - Consulta inexistente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna 404 para consulta inexistente\", function () {\r\n    pm.response.to.have.status(404);\r\n\r\n    const corpo = pm.response.json();\r\n\r\n    pm.expect(corpo).to.have.all.keys(\r\n        \"codigo_erro\", \"mensagem\", \"timestamp\"\r\n    );\r\n    pm.expect(corpo.codigo_erro).to.eql(\"CONSULTA_NAO_ENCONTRADA\");\r\n    pm.expect(corpo.mensagem).to.be.a(\"string\").and.not.empty;\r\n    pm.expect(Number.isNaN(Date.parse(corpo.timestamp))).to.eql(false);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/consultas/CNS-INEXISTENTE",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "consultas",
+            "CNS-INEXISTENTE"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "11 - Erro 400 - CPF inválido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retorna status 400\", function () {\r\n    pm.response.to.have.status(400);\r\n});\r\n\r\npm.test(\"Retorna erro padronizado de dados inválidos\", function () {\r\n    const corpo = pm.response.json();\r\n\r\n    pm.expect(corpo).to.have.all.keys(\r\n        \"codigo_erro\",\r\n        \"mensagem\",\r\n        \"timestamp\"\r\n    );\r\n\r\n    pm.expect(corpo.codigo_erro).to.eql(\"DADOS_INVALIDOS\");\r\n    pm.expect(corpo.mensagem).to.be.a(\"string\").and.not.empty;\r\n    pm.expect(Number.isNaN(Date.parse(corpo.timestamp))).to.eql(false);\r\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paciente_cpf\": \"123456789\",\n  \"paciente_nome\": \"Maria\",\n  \"medico_id\": \"MED-102\",\n  \"data_hora\": \"2030-12-21T10:00:00-03:00\",\n  \"sintomas_relatados\": \"Exemplo fictício para a atividade\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:8000/api/v1/consultas",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "8000",
+          "path": [
+            "api",
+            "v1",
+            "consultas"
+          ]
+        },
+        "description": "This is a POST request, submitting data to an API via the request body. This request submits JSON data, and the data is reflected in the response.\n\nA successful POST request typically returns a `200 OK` or `201 Created` response code."
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "data_consulta",
+      "value": ""
+    },
+    {
+      "key": "id_consulta",
+      "value": ""
+    }
+  ]
+}
