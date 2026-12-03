@@ -1,5 +1,10 @@
 from fastapi import FastAPI #importação da classe para criar a aplicação
 from fastapi.openapi.utils import get_openapi
+from fastapi import Depends
+
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.security import autenticar_paciente, verificar_titular
 
 from datetime import datetime, timezone
 
@@ -24,6 +29,17 @@ from app.services import (
 )
 
 app = FastAPI(title="MedCare API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-API-Key"],
+)
+
+@app.get("/api/v1/health", tags=["Sistema"])
+def healthcheck() -> dict[str, str]:
+    return {"status": "ONLINE", "servico": "MedCare API"}
 
 @app.exception_handler(ErroNegocio)
 async def tratar_erro_negocio(
@@ -93,8 +109,10 @@ def obter_medicos(
 )
 def criar_consulta(
     dados: AgendarConsultaDTO,
+    cpf_autenticador: str = Depends(autenticar_paciente), #vverificar a chave antes de criar a consulta
 ) -> ConsultaDTO:
     """Agenda uma consulta virtual com um médico."""
+    verificar_titular(cpf_autenticador, dados.paciente_cpf)
     return agendar_consulta(dados)
 
 @app.get(
@@ -110,6 +128,14 @@ def criar_consulta(
             "model": ErroPadronizadoDTO,
             "description": "Paciente sem agendamentos.",
         },
+        401: {
+            "model": ErroPadronizadoDTO,
+            "description": "Chave ausente ou inválida.", 
+        },
+        403:{
+            "model": ErroPadronizadoDTO,
+            "description": "O CPF informado pertence a outro paciente.",
+        },
     },
 )
 def obter_agendamentos(
@@ -118,8 +144,10 @@ def obter_agendamentos(
         pattern=r"^[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}$",
         description="CPF no formato XXX.XXX.XXX-XX.",
     ),
+    cpf_autenticado: str = Depends(autenticar_paciente),
 ) -> list[ConsultaDTO]:
     """Consulta os agendamentos e o histórico do paciente."""
+    verificar_titular(cpf_autenticado, cpf) #para nao trocar o cpf na url e acessar dados de outro
     return consultar_agendamentos(cpf)
 
 @app.delete(
@@ -132,6 +160,14 @@ def obter_agendamentos(
             "model": ErroPadronizadoDTO,
             "description": "A consulta já foi realizada.",
         },
+        401: {
+            "model": ErroPadronizadoDTO,
+            "description": "Chave ausente ou inválida.",
+        },
+        403: {
+            "model": ErroPadronizadoDTO,
+            "description": "O paciente não pode cancelar esta consulta.",
+        },
         404: {
             "model": ErroPadronizadoDTO,
             "description": "Consulta não encontrada.",
@@ -140,9 +176,10 @@ def obter_agendamentos(
 )
 def excluir_agendamento(
     id_consulta: str,
+    cpf_autenticado: str = Depends(autenticar_paciente),
 ) -> CancelamentoDTO:
     """Cancela uma consulta, preservando seu histórico."""
-    return cancelar_consulta(id_consulta)
+    return cancelar_consulta(id_consulta, cpf_autenticado)
 
 
 def gerar_openapi_personalizado():

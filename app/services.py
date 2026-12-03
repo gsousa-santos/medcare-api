@@ -171,7 +171,10 @@ def consultar_agendamentos(cpf: str) -> list[ConsultaDTO]:
     return resultado
 
 
-def cancelar_consulta(id_consulta: str) -> CancelamentoDTO:
+def cancelar_consulta(
+    id_consulta: str,
+    cpf_autenticado: str,
+) -> CancelamentoDTO:
     consulta = consultas.get(id_consulta)
 
     if consulta is None:
@@ -181,11 +184,18 @@ def cancelar_consulta(id_consulta: str) -> CancelamentoDTO:
             "A consulta informada não existe.",
         )
 
+    if consulta["paciente_cpf"] != cpf_autenticado:
+        raise ErroNegocio(
+            403,
+            "ACESSO_NEGADO",
+            "Você só pode cancelar agendamentos do seu cpf.",
+        )
+
     if consulta["status"] == "REALIZADA":
         raise ErroNegocio(
             400,
             "CONSULTA_JA_REALIZADA",
-            "Uma consulta realizada não pode ser cancelada.",
+            "A consulta já foi realizada, não pode ser cancelada.",
         )
 
     consulta["status"] = "CANCELADA"
